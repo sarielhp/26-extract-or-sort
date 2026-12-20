@@ -4,7 +4,68 @@ Given n comparable keys, report disjoint nondecreasing subsequences of exactly k
 
 [Results by input](results/tables.md) · [Per-input medians and quartiles](results/summary.csv) · [Raw measurements](results/timings.csv) · [Correctness checks](results/checks.txt)
 
-## Findings
+## Large inputs
+
+**Simple stacks had the lowest median time on the random permutation of ten million keys at every tested k.** For k = 8 they left 88 positions to sort and took 276 ms. The complete comparison sort took 1,323 ms. On increasing runs of seven in decreasing key ranges, sorting took 262 ms and stacks took 806 ms. The second input has no legal group.
+
+[Large-input tables](results/large.md) · [Per-case data](results/large-summary.csv) · Raw calls for [one million](results/large-6.csv), [ten million](results/large-7.csv), and [one hundred million](results/large-8.csv)
+
+### Times on random permutations
+
+Median milliseconds for complete calls. Each size uses the same permutation across all k and one shared sort measurement. Stacks and Tree choose the same groups. Packets uses width k². Tuned uses the pilot width, which also equals k² at k = 2. Sequential and Balanced guarantee maximality. Sorting alone solves the ordinary task on every input. It gives a maximal result only when no group exists.
+
+| n | Input | k | sort | stacks | tree | packets | tuned | sequential | balanced |
+| ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000,000 | random | 2 | 88.15 | 14.65 | 14.76 | 30.68 | 33.10 | 19.32 | 15.76 |
+| 1,000,000 | random | 3 | 88.15 | 15.04 | 22.91 | 39.56 | 39.88 | 22.99 | 22.96 |
+| 1,000,000 | random | 4 | 88.15 | 14.88 | 19.90 | 47.90 | 41.09 | 26.41 | 27.55 |
+| 1,000,000 | random | 8 | 88.15 | 19.36 | 32.13 | 93.69 | 56.79 | 37.91 | 38.42 |
+| 1,000,000 | random | 16 | 88.15 | 20.14 | 48.19 | 109.59 | 155.37 | 52.09 | 52.06 |
+| 1,000,000 | random | 32 | 88.15 | 31.01 | 61.78 | 89.91 | 162.06 | 68.24 | 66.12 |
+| 10,000,000 | random | 2 | 1323.17 | 229.37 | 231.37 | 428.97 | 432.05 | 357.25 | 337.86 |
+| 10,000,000 | random | 3 | 1323.17 | 249.94 | 274.99 | 531.38 | 528.07 | 390.56 | 389.94 |
+| 10,000,000 | random | 4 | 1323.17 | 255.52 | 301.97 | 591.75 | 536.47 | 415.62 | 417.00 |
+| 10,000,000 | random | 8 | 1323.17 | 275.96 | 423.07 | 792.82 | 665.74 | 531.95 | 563.87 |
+| 10,000,000 | random | 16 | 1323.17 | 319.80 | 564.25 | 2539.06 | 1016.54 | 659.89 | 665.21 |
+| 10,000,000 | random | 32 | 1323.17 | 356.32 | 711.19 | 1764.43 | 3371.11 | 831.98 | 828.85 |
+| 100,000,000 | random | 8 | 18057.94 | 2940.42 | 4351.69 | 7295.15 | 6508.14 | 5330.71 | 5329.28 |
+| 100,000,000 | random | 16 | 18057.94 | 3195.89 | 5778.06 | 14258.12 | 7944.32 | 6675.99 | 6716.56 |
+
+At **100 million** entries and k = 8, stacks took **2.94 seconds** against **18.06 seconds** for sorting, a factor of 6.14. The remainder sizes were 112 for stacks, 747,264 for packets, 95,232 for tuned packets, 56 for sequential restoration and 40 for balanced restoration. The two maximal times differed by less than 0.03%. At k = 16 the printed packet method grouped 76,595,200 entries, up from zero on the ten-million-entry permutation. The tuned method grouped 98,275,072.
+
+### Changing the input at k = 8
+
+The following medians use the same units and timing protocol. Ties are independent uniform integers from 1 through 16. The perfect and short cases consist of increasing runs in decreasing key ranges, of length eight and seven respectively. The short case may end in a partial run.
+
+| n | Input | k | sort | stacks | tree | packets | tuned | sequential | balanced |
+| ---: | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000,000 | decreasing | 8 | 18.56 | 17.95 | 20.91 | 34.34 | 30.52 | 23.05 | 31.61 |
+| 1,000,000 | increasing | 8 | 9.60 | 10.17 | 11.71 | 14.20 | 9.49 | 15.32 | 15.58 |
+| 1,000,000 | layers | 8 | 13.13 | 7.50 | 11.99 | 15.54 | 13.42 | 15.10 | 14.97 |
+| 1,000,000 | nearly | 8 | 19.31 | 10.70 | 19.26 | 18.34 | 17.17 | 18.32 | 20.93 |
+| 1,000,000 | perfect | 8 | 16.71 | 9.48 | 15.36 | 25.89 | 31.37 | 17.84 | 17.76 |
+| 1,000,000 | short_runs | 8 | 16.65 | 43.36 | 61.93 | 27.14 | 27.21 | 89.82 | 76.37 |
+| 1,000,000 | ties | 8 | 38.23 | 20.23 | 35.16 | 41.22 | 38.73 | 39.02 | 40.18 |
+| 1,000,000 | wrapped | 8 | 21.66 | 25.84 | 38.66 | 36.07 | 36.41 | 93.85 | 138.35 |
+| 10,000,000 | short_runs | 8 | 262.47 | 806.39 | 992.91 | 501.30 | 518.57 | 1296.55 | 1271.34 |
+| 10,000,000 | ties | 8 | 591.26 | 281.05 | 430.25 | 467.02 | 482.82 | 558.61 | 526.69 |
+
+### Why the ranking changes
+
+* **Repeated scans can be cheap.** At ten million random keys and k = 8, stacks made nine scans but visited just 10,000,228 positions in total. All scans after the first together cost 228 visits. The short-run input needed 39,999,994 visits. The sorting baseline benefited from the structured input too.
+* **Time and coverage answer different questions.** For k = 16 on the ten-million-key permutation the paper's packet method found no group, even with 19 full blocks. The tuned width of 16 grouped 8,632,832 entries and lowered the time from 2,539 to 1,017 ms. At k = 32, tuning instead raised the time from 1,764 to 3,371 ms while increasing coverage from zero to 2,947,584 entries. A sufficient number of full blocks does not ensure that the packet intervals are separated.
+* **Maximality has a visible effect.** At ten million keys and k = 32, stacks left 4,480 entries. Sequential and balanced restoration left 1,184 and 832 respectively. On the wrapped million-entry input at k = 8 both ordinary stacks and both packet algorithms found zero groups, while the maximal variants grouped 31,368 and 46,944 entries respectively.
+* **Comparisons and allocations.** At ten million random keys and k = 8 the direct stack search used 4.37 comparisons per key, the tree 8.50, packets 16.06, and sorting 24.23. On short runs stacks used 10.86 comparisons per entry against 16.92 for sorting, yet allocated about 127 bytes per entry against 12. The [full tables](results/large.md) also report counts of scans, reductions and survivors.
+
+### Protocol for large inputs
+
+The large driver uses the same single-thread Julia 1.13.4 implementation and pilot widths as the smaller study below. We used one seed per size and family, including one shared permutation across k. This gives paired comparisons on identical inputs. Repeated calls measure timing variation on that input. They do not establish an average across permutations. The host was shared. Small differences, such as 229 ms versus 231 ms at k = 2 and ten million keys, may reflect timing noise.
+
+Each process warms all seven paths on 589,824 entries and discards those calls. We shuffle the method/k combinations within an input, then process one combination at a time to bound live memory. For each combination we first run a separate instrumented call on the full input and validate its output. We request full garbage collection before the instrumented call and before the three timing calls. We leave collection enabled throughout timing. We take the median of three uninstrumented calls and reject any sample reporting compilation or recompilation. Each result must match the checked output exactly. Generation, validation and explicit garbage collection are outside the timer. The returned positions, all workspace allocation and any collection within a call are included.
+
+We checked all seven methods at k = 2, 3, 4, 8, 16 and 32 on the million- and ten-million-entry permutations and at k = 8 and 16 on one hundred million entries. At k = 8 we also ran eight other families at one million and two at ten million. With shared sorting this gives 157 measured combinations and 471 timed calls. The largest size needs a 64-bit process and several GiB of available memory. Peak memory was not measured.
+
+## Smaller-input study
 
 **Try simple stacks first for small k on random permutations.** At 98,304 entries, they took 1.35 ms for k = 8 against 6.42 ms for a complete comparison sort. They grouped 99.91% of the entries using 4.37 key comparisons per entry. The two maximal methods both took about 2.96 ms. The timing advantage depends on the input and on the size relative to k.
 
@@ -22,26 +83,42 @@ These are warm elapsed times in milliseconds on random permutations of 98,304 in
 * **The input matters.** At k = 16 with perfectly groupable increasing runs in decreasing ranges, stacks took 0.87 ms. Shorten the runs by one, keeping n fixed, and stacks took 8.30 ms against 1.08 ms for sorting. In the second case no group exists. Stacks repeatedly rescan the interiors.
 * **The crossover moves with n.** On the single larger random permutation of 589,824 entries at k = 32, stacks took 19.74 ms against 46.77 ms for sorting. On the smaller permutation of 12,288 entries the corresponding times were 3.89 and 0.63 ms. Do not extrapolate a universal best k from these samples.
 * **The maximal variants are close on many inputs.** On the 98,304-entry short-run case at k = 32, balanced restoration took 24.33 ms against 29.89 ms sequentially. On the wrapped input at the same size the order reversed, at 6.14 and 4.88 ms. Restoring sets in different orders can also change which groups are found.
-* **Data movement matters.** At k = 32 on the main random inputs, the tree used 26.63 key comparisons per entry against 40.06 for stacks, yet took longer. At k = 8, sort, stacks and balanced restoration allocated roughly 12, 33 and 49 bytes per entry respectively. These figures measure cumulative allocation during each call. Peak resident memory was not measured.
+* **Fewer comparisons can take longer.** At k = 32 on the main random inputs, the tree used 26.63 key comparisons per entry against 40.06 for stacks, yet took longer. At k = 8, sort, stacks and balanced restoration allocated roughly 12, 33 and 49 bytes per entry respectively. These figures measure cumulative allocation during each call. Peak resident memory was not measured.
 
 ### The first possible packet group
 
 The printed algorithm begins processing packets at **8k⁴** entries, but can only form a group at **8k⁵**. Each chain takes at most one packet from each full block. A partial block is set aside, and recursive calls only get smaller. Thus below k full blocks the algorithm must eventually sort every position. Increasing input achieves the threshold. With k complete increasing blocks every packet of the next block extends a distinct chain, and the last block completes all the groups. We checked both sides of that boundary up through k = 16 (8,388,608 entries).
 
-At k = 8 and n = 98,304 the printed algorithm handles three full blocks and groups nothing. The tuned width of eight groups 49.15% on the main random inputs. At k = 16 and 32 the printed method invokes its sorting base case immediately at that n. Timing differences from sorting in those rows are noise. The tuned method also lacks k full blocks there. Across all 78 main-suite inputs the printed method used the base case immediately on 26 and returned no groups on 47, including inputs without a possible group.
+At k = 8 and n = 98,304 the printed algorithm handles three full blocks and groups nothing. With width eight, the tuned method groups 49.15% on the main random inputs. At k = 16 and 32 the printed method invokes its sorting base case immediately at that n. Timing differences from sorting in those rows are noise. The tuned method also lacks k full blocks there. Across all 78 main-suite inputs the printed method used the base case immediately on 26 and returned no groups on 47, including inputs without a possible group.
 
 ## Running the code
 
-Use Julia with QuickEnv available. All other imports are standard libraries. Run from this directory.
+The core module uses Julia Base. The driver scripts use [QuickEnv.jl](https://github.com/sarielhp/QuickEnv.jl) and Julia standard libraries. The experiments used 64-bit Julia 1.13.4. The timing harness checks compilation fields provided by that version. From a checkout with QuickEnv available, run
 
 ```sh
+# Correctness, including the bundled reference implementations
 julia --threads=1 --check-bounds=yes test.jl
 julia --threads=1 --check-bounds=yes reference.jl
+julia --threads=1 --check-bounds=yes reference/trace.jl
+
+# Rebuild the smaller benchmark tables using the frozen packet widths
 julia --threads=1 benchmark.jl suite
 julia --threads=1 summarize.jl
+
+# One million and ten million, followed by an optional high-memory run
+julia --threads=1 large.jl 6 7
+julia --threads=1 report.jl 6 7
+julia --threads=1 large.jl 8
+julia --threads=1 report.jl
 ```
 
-The suite uses the saved [widths](results/widths.csv). Running `julia --threads=1 benchmark.jl` without an argument retunes and then benchmarks. The `pilot` argument only retunes. These commands replace the corresponding CSV files. The summarizer checks sample counts, matched input sets, packet base cases and deterministic counters before producing the tables. The findings above describe the archived run.
+The arguments of `large.jl` are decimal exponents. Run just `large.jl 6` followed by `report.jl 6` for a quicker trial. The report uses the listed sizes, defaulting to all three. It verifies sample counts, the method grid, the comparison-sort fallback and the matching stack outputs' counts. It writes the per-case summary and the tables in `results/`. Running a benchmark **overwrites the corresponding CSVs**. To rebuild tables from the published data without running any timings, run only `summarize.jl` and `report.jl`.
+
+Both drivers use the saved [widths](results/widths.csv). Running `julia --threads=1 benchmark.jl` without an argument retunes and then benchmarks. The `pilot` argument only retunes. Any retuning changes the inputs to both benchmarking scripts. The findings above describe the archived run.
+
+### Using the algorithms
+
+The four core files ([Extraction.jl](Extraction.jl), [stacks.jl](stacks.jl), [packets.jl](packets.jl) and [restore.jl](restore.jl)) total 490 lines including comments and blank lines. They cover all six extraction methods, the comparison-sort baseline, counters and the optional batch merge.
 
 ```julia
 using QuickEnv
@@ -72,7 +149,7 @@ The adjustable width defaults to two in the API. The benchmark passes its chosen
 
 The optional §6 operation is available as `batch_merge(supply,x,k; tree=true)`. The callback receives a read-only-by-convention view of one batch of grouped positions and returns any subset in key order. Equal keys may appear in either order. The function returns the ordinary output and the augmented list separately. It is tested separately and excluded from the main timings because its extra input is application-dependent.
 
-## How the measurements work
+## Smaller-input timing protocol
 
 Julia 1.13.4 on an AMD Ryzen 7 5700G with one Julia computation thread. See [run record](results/environment.txt). The operating system was shared. No core pinning or frequency control was used.
 

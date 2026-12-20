@@ -89,4 +89,4 @@ function main()
     println(length(results)," matched measurements from ",length(results)*7," timed calls")
 end
 
-main()
+abspath(PROGRAM_FILE) == (@__FILE__) && main()
