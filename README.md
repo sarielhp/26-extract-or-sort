@@ -6,11 +6,31 @@ Given n comparable keys, report disjoint nondecreasing subsequences of exactly k
 
 ## Large inputs
 
-**Simple stacks had the lowest median time on the random permutation of ten million keys at every tested k.** For k = 8 they left 88 positions to sort and took 276 ms. The complete comparison sort took 1,323 ms. On increasing runs of seven in decreasing key ranges, sorting took 262 ms and stacks took 806 ms. The second input has no legal group.
+**Simple stacks had the lowest median time on the random permutation of ten million keys for each k tested from 2 through 32.** For k = 8 they left 88 positions to sort and took 276 ms. The complete comparison sort took 1,323 ms. On increasing runs of seven in decreasing key ranges, sorting took 262 ms and stacks took 806 ms. The second input has no legal group.
+
+The [larger-k experiments](results/explore.md) extend the tests to **one billion keys**. At k = 64 simple stacks handled that permutation in **42.14 seconds**, leaving 36,608 positions to sort. This exploratory series uses one warm call per case and a 60-second limit. The original median tables below are unchanged.
+
+### Larger groups
+
+On the **same 100-million-key permutation**, doubling k from 64 to 128 reverses the order of Stacks and Tree. At k = 256, changing ten million distinct keys to ten million draws from 16 values reduces the Tree time from 58.48 to 1.16 seconds.
+
+Times below are **seconds**. Each new case uses one warm call. Sort reuses the median of three calls on the same input except at 400 million, where we timed it once. A dash marks a skipped call.
+
+| Input | Keys | k | Sort | Stacks | Tree | Sequential | Balanced |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Permutation | 100,000,000 | 64 | 18.058 | 4.920 | 8.972 | 9.748 | 9.878 |
+| Permutation | 100,000,000 | 128 | 18.058 | 14.303 | 12.620 | 13.972 | 13.531 |
+| Permutation | 10,000,000 | 256 | 1.323 | — | 58.477 | — | — |
+| Ties | 10,000,000 | 256 | 0.591 | 1.241 | 1.161 | 1.255 | 1.253 |
+| Ties | 10,000,000 | 512 | 0.591 | 2.126 | 1.341 | 1.489 | 1.469 |
+| Ties | 400,000,000 | 256 | 36.625 | — | 46.866 | — | — |
+| Ties | 400,000,000 | 512 | 36.625 | — | 49.416 | — | — |
+
+The [full report](results/explore.md) covers 68 completed calls, the packet widths and two [timeouts](results/explore-limits.csv). On a million distinct random keys, Tree reaches the 100× sorting limit at both k = 256 and k = 512. The [driver](explore.jl) and raw measurements for [permutations](results/explore.csv) and [other inputs](results/explore-inputs.csv) are included.
 
 [Large-input tables](results/large.md) · [Per-case data](results/large-summary.csv) · Raw calls for [one million](results/large-6.csv), [ten million](results/large-7.csv), and [one hundred million](results/large-8.csv)
 
-### Times on random permutations
+### Times on random permutations for k up to 32
 
 Median milliseconds for complete calls. Each size uses the same permutation across all k and one shared sort measurement. Stacks and Tree choose the same groups. Packets uses width k². Tuned uses the pilot width, which also equals k² at k = 2. Sequential and Balanced guarantee maximality. Sorting alone solves the ordinary task on every input. It gives a maximal result only when no group exists.
 
