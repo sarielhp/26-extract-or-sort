@@ -1,0 +1,13 @@
+Julia 1.13.4, AMD Ryzen 7 5700G with Radeon Graphics, threads=1
+pilot k=2 width=4
+pilot k=3 width=8
+pilot k=4 width=4
+pilot k=8 width=8
+pilot k=16 width=16
+pilot k=32 width=8
+finished k=2
+finished k=3
+finished k=4
+finished k=8
+finished k=16
+finished k=32

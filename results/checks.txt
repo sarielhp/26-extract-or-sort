@@ -1,0 +1,13 @@
+Exhaustive ternary (input,k) cases × seven methods = 221440
+Structured and packet boundary cases = 909
+Test Summary: | Pass  Total   Time
+Extraction    |  110    110  12.3s
+Test Summary:         | Pass  Total  Time
+Comparison accounting |   84     84  1.4s
+Test Summary:               | Pass  Total  Time
+First possible packet group |   40     40  1.0s
+ternary cases = 221440, height passes = 14270
+structured/random cases = 210, packet calls with full blocks = 405, overlap deferrals = 6239, total height passes = 14465
+isolated scans = 241920, deferrals at inspection = 159520, emitted groups = 112320
+forced full-size recursive packet calls passed for k=2:5
+Paper cross-checks = 108 cases × six extraction methods
