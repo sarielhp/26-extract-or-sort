@@ -36,11 +36,11 @@ function read_samples(name,reps)
 end
 
 function print_table(io,rows,keys,metric,digits)
-    println(io,"| k | ",join(string.(METHODS)," | ")," |")
-    println(io,"|",repeat(" ---: |",length(METHODS)+1))
+    println(io,"| k | ",join(string.(Extraction.LEGACY_METHODS)," | ")," |")
+    println(io,"|",repeat(" ---: |",length(Extraction.LEGACY_METHODS)+1))
     fmt = Printf.Format("%."*string(digits)*"f")
     for k in keys
-        vals = [median([metric(r) for r in rows if r.k == k && r.method == m]) for m in METHODS]
+        vals = [median([metric(r) for r in rows if r.k == k && r.method == m]) for m in Extraction.LEGACY_METHODS]
         println(io,"| ",k," | ",join([Printf.format(fmt,v) for v in vals]," | ")," |")
     end
     println(io)
@@ -49,10 +49,10 @@ end
 function main()
     pilot = read_samples("pilot.csv",5)
     results = read_samples("timings.csv",7)
-    @assert length(pilot) == 116 && length(results) == 78*length(METHODS)
+    @assert length(pilot) == 116 && length(results) == 78*length(Extraction.LEGACY_METHODS)
     for r in results
         others = filter(t -> (t.family,t.n,t.k,t.seed) == (r.family,r.n,r.k,r.seed),results)
-        @assert Set(t.method for t in others) == Set(METHODS) && length(others) == length(METHODS)
+        @assert Set(t.method for t in others) == Set(Extraction.LEGACY_METHODS) && length(others) == length(Extraction.LEGACY_METHODS)
         if r.method in (:packets,:tuned) && r.levels == 0
             @assert r.grouped == 0 && r.comparisons == only(t.comparisons for t in others if t.method == :sort)
         end

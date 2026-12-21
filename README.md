@@ -2,6 +2,71 @@
 
 Given n comparable keys, report disjoint nondecreasing subsequences of exactly k entries and sort all unused positions. We allow zero groups. Maximal extraction additionally requires that the unused positions in input order contain no further such subsequence. The Julia implementation and all tests are available under the [MIT license](LICENSE).
 
+## Extracting Subsequences and Sorting the Remainder
+
+[Paper](https://sarielhp.github.io/ai_zone/26/sequence_extract/) · [PDF](https://sarielhp.github.io/ai_zone/26/sequence_extract/v1/paper.pdf) · [DOI](https://doi.org/10.5281/zenodo.25479439)
+
+The paper's first public release uses the measurements in `results/v18/`. The directory name records the manuscript version used for the experiments.
+
+[Results by input](results/v18/tables.md) · [Per-case medians and quartiles](results/v18/summary.csv) · [Restoration alone](results/v18/restore-summary.csv) · [Checks](results/v18/checks.txt)
+
+On the 100-million-key permutation at k = 8, Stacks took 2.92 seconds, Chunks 7.60, Queues 7.64 and Sort 17.97. Queues reduced the Chunks remainder from 39,616 entries to 176 with exactly the same key comparisons. Stacks left 112 entries on this input. Of these four methods only Queues guarantees maximality.
+
+The six main columns compare `:sort`, `:pairing`, `:stacks`, `:tree`, `:chunks` and `:queues`. The extra `:ranks` column uses the previous maximal algorithm. All methods use the same stable order on input positions. Both maximal methods start with exactly the same ordinary solution and use only integer labels during restoration. The queues reuse links as heads leave, and adjacent lists share flat storage throughout a balanced merge.
+
+```julia
+using QuickEnv
+include("Extraction.jl")
+using .Extraction
+
+x = [1,9,2,8,3]
+ordinary, a = measured(x,3,:chunks)
+maximal_output, b = measured(x,3,:queues)
+@assert a.comparisons == b.comparisons
+groups = collect(Iterators.partition(maximal_output.groups,3))
+left = x[maximal_output.remainder]
+```
+
+The core API accepts a one-based vector, an integer group size of type `Int` and a method symbol. It returns flat groups of positions followed by a separate vector of unused positions in stable key order. See [Extraction.jl](Extraction.jl), [pairing.jl](pairing.jl), [chunks.jl](chunks.jl) and [queues.jl](queues.jl).
+
+| Method | Operation |
+|---|---|
+| `:pairing` | Recurse on right endpoints and then on unused left endpoints. Fill each group from right to left. |
+| `:chunks` | Sort blocks of 2k³ entries, scan chunks of k entries and merge saved rows. |
+| `:queues` | Keep the ordinary groups and compute ranks once per balanced merge. Move skipped heads directly to the next queues. |
+| `:ranks` | Use the same balanced merges and rebuild exact ranks after each deletion pass. |
+| `:narrow` | Run ordinary chunks with `width=p` entries per chunk and 2k² chunks per block, for 1 ≤ p ≤ k. |
+
+In the width experiment the minimum size for a group is 2pk³. Having k full blocks is necessary and can still yield zero groups. At width p the bound for ordinary extraction is O(n log k + nk/p). The default paper method uses p = k. The width experiment retimes that case separately for comparison. We use the name `:narrow` only for this experiment. The historical `:tuned` method uses packets.
+
+### Reproducing the measurements
+
+From this directory with QuickEnv and Julia 1.13.4, run the following commands. Timing commands replace the matching CSVs under `results/v18/`. To check the saved data and regenerate just the summary and tables, run only the last command.
+
+```bash
+julia --threads=1 --check-bounds=yes test.jl
+julia --threads=1 --check-bounds=yes check_implementation.jl
+julia --threads=1 paper.jl baseline chunks widths
+julia --threads=1 restoration.jl
+head -1 results/explore.csv > results/v18/explore.csv
+julia --threads=1 explore.jl {1000000,10000000,100000000}:{64,128}:{stacks,tree}:0 >> results/v18/explore.csv
+julia --threads=1 paper_report.jl
+```
+
+The first two commands check correctness without running any benchmarks. [test.jl](test.jl) exercises all 12 methods on 221,440 ternary input and group-size combinations. [check_implementation.jl](check_implementation.jl) compares the exact outputs of Pairing, Chunks, Ranks and Queues against [reference implementations](reference/chunks/) on 270 additional inputs. It also checks that both maximal methods preserve the entire sequence of input-key comparisons made by Chunks.
+
+The three panels run separately. Baseline includes Sort, Pairing, Stacks and Tree. Chunks includes ordinary and maximal extraction with the rank rebuild comparison through ten million keys. Widths uses the ten-million-key permutation for p = 1, 2, 4, 8 and k. Within each panel and input, a seeded shuffle determines the method and k order. We use one Julia computation thread on an AMD Ryzen 7 5700G and 64-bit integer keys. The system is shared. No core pinning or frequency control was used.
+
+Each input uses Xoshiro with seed n + 9100 + the one-based family index in [cases.jl](cases.jl). The random permutation is shared across k. The script validates a counted full-size call, requests garbage collection and times three consecutive uninstrumented calls. Samples reporting compilation activity are discarded. Each returned output must exactly match the validated result. The timed region includes workspace, output and any garbage collection inside the call. Allocated bytes measure cumulative allocation, not peak memory. The calls estimate timing noise on one input. They do not sample multiple permutations.
+
+The restoration experiment reuses one set of ordinary groups, sorted remainder and saved rows. It randomizes the order of the two methods in each of five repetitions, checking every result against full extraction. Copies of the input state are outside the timer. Assigning labels, building leaves, merging and filtering are inside. The large-group exploration records one checked warm call per case. The 60-second exploratory cap applies only to that driver.
+
+The raw measurements are in [results/v18](results/v18). The counters record primitive key tests, slots scanned (including dead chunk slots), full-block phases, entries surviving each phase and deletion passes. The report checks the case grid, sample counts, seeds, thresholds, ordinary and maximal comparison counts and restoration remainders.
+
+## Historical packet and stack experiments
+
+The sections below describe the earlier benchmark suite and its separate data files. Section numbers refer to the earlier paper.
+
 [Results by input](results/tables.md) · [Per-input medians and quartiles](results/summary.csv) · [Raw measurements](results/timings.csv) · [Correctness checks](results/checks.txt)
 
 ## Large inputs
@@ -138,7 +203,7 @@ Both drivers use the saved [widths](results/widths.csv). Running `julia --thread
 
 ### Using the algorithms
 
-The four core files ([Extraction.jl](Extraction.jl), [stacks.jl](stacks.jl), [packets.jl](packets.jl) and [restore.jl](restore.jl)) total 490 lines including comments and blank lines. They cover all six extraction methods, the comparison-sort baseline, counters and the optional batch merge.
+The historical drivers select `Extraction.LEGACY_METHODS` from [Extraction.jl](Extraction.jl), [stacks.jl](stacks.jl), [packets.jl](packets.jl) and [restore.jl](restore.jl). This preserves the original six extraction methods, the comparison-sort baseline, counters and the optional batch merge.
 
 ```julia
 using QuickEnv

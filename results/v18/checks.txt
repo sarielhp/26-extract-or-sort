@@ -1,0 +1,11 @@
+Test Summary:                        | Pass  Total  Time
+Chunk widths, phases and restoration |  687    687  3.7s
+Exhaustive ternary (input,k) cases × 12 methods = 221440
+Structured and packet boundary cases = 909
+Test Summary: | Pass  Total   Time
+Extraction    |  112    112  13.8s
+Test Summary:         | Pass  Total  Time
+Comparison accounting |  144    144  2.1s
+Test Summary:               | Pass  Total  Time
+First possible packet group |   40     40  1.0s
+270 inputs, four exact output checks and two trace comparisons each. Queues added groups in 200 cases.

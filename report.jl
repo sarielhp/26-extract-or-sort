@@ -9,7 +9,7 @@ function check_grid(rows,e)
     families = e == 6 ? (:random,:ties,:increasing,:decreasing,:nearly,
                           :perfect,:short_runs,:layers,:wrapped) :
                e == 7 ? (:random,:ties,:short_runs) : (:random,)
-    expected = Set((f,k,m) for f in families for k in ks for m in METHODS
+    expected = Set((f,k,m) for f in families for k in ks for m in Extraction.LEGACY_METHODS
                    if (f == :random && m != :sort) || k == 8)
     @assert Set((r.family,r.k,r.method) for r in rows) == expected
     @assert length(rows) == length(expected) && all(r -> r.n == n,rows)
@@ -32,13 +32,13 @@ end
 
 function matrix(io,rows,metric,digits)
     fmt = Printf.Format("%."*string(digits)*"f")
-    println(io,"| n | Input | k | ",join(string.(METHODS)," | ")," |")
-    println(io,"| ---: | :--- | ---: |",repeat(" ---: |",length(METHODS)))
+    println(io,"| n | Input | k | ",join(string.(Extraction.LEGACY_METHODS)," | ")," |")
+    println(io,"| ---: | :--- | ---: |",repeat(" ---: |",length(Extraction.LEGACY_METHODS)))
     cases = unique((r.n,r.family,r.k) for r in rows)
     for (n,f,k) in sort(cases; by=z -> (z[1],z[2] != :random,z[2],z[3]))
         sub = [r for r in rows if r.n == n && r.family == f &&
                (r.k == k || r.method == :sort)]
-        values = [metric(only(r for r in sub if r.method == m)) for m in METHODS]
+        values = [metric(only(r for r in sub if r.method == m)) for m in Extraction.LEGACY_METHODS]
         println(io,"| ",n," | ",f," | ",k," | ",
                 join([Printf.format(fmt,v) for v in values]," | ")," |")
     end

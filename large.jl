@@ -76,4 +76,4 @@ function large(args)
     end
 end
 
-large(ARGS)
+abspath(PROGRAM_FILE) == (@__FILE__) && large(ARGS)

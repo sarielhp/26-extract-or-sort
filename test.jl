@@ -27,7 +27,7 @@ function exhaustive()
         check(Int[v...],k; instrument=false)
         total += 1
     end
-    println("Exhaustive ternary (input,k) cases × seven methods = ",total)
+    println("Exhaustive ternary (input,k) cases × ",length(METHODS)," methods = ",total)
 end
 
 function structured()
@@ -81,7 +81,38 @@ function checks()
     @test_throws ArgumentError extract([1,2],1)
     @test_throws ArgumentError extract([1,2],2,:unknown)
     @test_throws ArgumentError extract([1,2],2,:tuned; width=0)
+    @test_throws ArgumentError extract([1,2],2,:narrow; width=0)
+    @test_throws ArgumentError extract([1,2],2,:narrow; width=3)
     @test measured(instance(:wrapped,5120,3,0),3,:balanced)[2].reductions > 0
+end
+
+@testset "Chunk widths, phases and restoration" begin
+    for k in (2,3,4,8,16), p in unique((1,2,k))
+        b = 2k*k*p
+        for n in (b-1,b,b+1,k*b-1,k*b)
+            x = collect(1:n)
+            out,c = measured(x,k,:narrow; width=p)
+            validate(x,k,out)
+            @test (c.levels > 0) == (n >= b)
+            @test length(out.groups) == (n == k*b ? n : 0)
+            @test c.deferred <= 3n
+        end
+        for f in FAMILIES
+            x = instance(f,4k*b+3,k,87)
+            out,c = measured(x,k,:narrow; width=p)
+            validate(x,k,out)
+            @test out == extract(x,k,:narrow; width=p)
+            @test c.deferred <= 3length(x)
+            p == k || continue
+            @test out == extract(x,k,:chunks)
+            for m in (:queues,:ranks)
+                restored,t = measured(x,k,m)
+                validate(x,k,restored; require_maximal=true)
+                @test c.comparisons == t.comparisons
+                @test view(restored.groups,eachindex(out.groups)) == out.groups
+            end
+        end
+    end
 end
 
 @testset "Extraction" checks()

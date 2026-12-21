@@ -2,8 +2,10 @@ module Extraction
 
 export extract, measured, batch_merge, METHODS, maximal, Output
 
-const METHODS = (:sort, :stacks, :tree, :packets, :tuned, :sequential, :balanced)
-maximal(m) = m in (:sequential, :balanced)
+const LEGACY_METHODS = (:sort, :stacks, :tree, :packets, :tuned, :sequential, :balanced)
+const PAPER_METHODS = (:sort, :pairing, :stacks, :tree, :chunks, :queues)
+const METHODS = (LEGACY_METHODS..., :pairing, :chunks, :queues, :ranks, :narrow)
+maximal(m) = m in (:sequential, :balanced, :queues, :ranks)
 const Row = Vector{Int}
 
 struct Output
@@ -15,8 +17,8 @@ Base.:(==)(a::Output,b::Output) = a.groups == b.groups && a.remainder == b.remai
 Base.@kwdef mutable struct Counts
     comparisons::Int = 0
     scans::Int = 0
-    visits::Int = 0     # position or packet records, not block sorting
-    levels::Int = 0     # non-base packet calls
+    visits::Int = 0     # position, chunk or packet slots scanned
+    levels::Int = 0     # full-block phases
     deferred::Int = 0   # entries, counted anew if deferred again
     reductions::Int = 0
 end
@@ -83,6 +85,9 @@ end
 include("stacks.jl")
 include("restore.jl")
 include("packets.jl")
+include("pairing.jl")
+include("chunks.jl")
+include("queues.jl")
 
 function solve(x::Vector, k::Int, method::Symbol, counts, width::Int)
     k >= 2 || throw(ArgumentError("k must be at least two"))
@@ -90,6 +95,12 @@ function solve(x::Vector, k::Int, method::Symbol, counts, width::Int)
     o = Order(x, counts)
     if method == :sort || k > length(x)
         return Output(Int[], sorted_positions(o))
+    end
+    method == :pairing && return pair_solution(o,k)
+    if method in (:chunks,:queues,:ranks,:narrow)
+        p = method == :narrow ? width : k
+        1 <= p <= k || throw(ArgumentError("chunk width must lie in 1:k"))
+        return chunk_solution(o,k,p,Val(method))
     end
     if method in (:packets, :tuned)
         # A width above n can only trigger the sorting base case.

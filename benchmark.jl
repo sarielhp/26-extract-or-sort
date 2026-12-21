@@ -78,7 +78,7 @@ function pilot(io)
 end
 
 function specs(k,width)
-    [(m,m == :packets ? k*k : m == :tuned ? width : 0) for m in METHODS]
+    [(m,m == :packets ? k*k : m == :tuned ? width : 0) for m in Extraction.LEGACY_METHODS]
 end
 
 function suite(io,widths)
